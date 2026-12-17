@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<meta name="build" content="2026-12-17.3">
 <title>ToDos</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6f4f'/%3E%3Cpath d='M28 52l15 15 30-34' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
@@ -74,6 +75,10 @@
   .sw::after { content: "Verwerfen"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: #fff; font-weight: 600; font-size: 14px; }
   .sw > .inner { position: relative; z-index: 1; background: var(--card); transition: transform .2s; }
   .sw.dragging > .inner { transition: none; }
+  main.quadmode .sw, .tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .qghost { position: fixed; z-index: 10; pointer-events: none; max-width: 280px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); transform: translate(-50%, -120%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw.lifted { opacity: .4; }
+  [data-qdrop].over { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row { display: flex; gap: 10px; align-items: center; padding: 9px 14px; }
   .row.sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
   .check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--bg); }
@@ -541,14 +546,14 @@ function quadItems() {
 }
 function quadHtml() {
   const q = quadItems();
-  const card = (Q) => `<div class="card"><div class="chead"><span class="qname ${Q.cls}">${Q.name}</span><span class="hint">${q[Q.key].length}</span></div>${q[Q.key].length ? rows(q[Q.key], { proj: true }) : `<div class="empty">Leer.</div>`}</div>`;
-  const tile = (Q) => `<button class="tile" data-quad="${Q.key}" aria-pressed="${quadSel === Q.key}"><b class="qname ${quadSel === Q.key ? "" : Q.cls}">${q[Q.key].length}</b><span>${Q.name}</span><small>${esc(q[Q.key][0]?.title || "leer")}</small></button>`;
+  const card = (Q) => `<div class="card" data-qdrop="${Q.key}"><div class="chead"><span class="qname ${Q.cls}">${Q.name}</span><span class="hint">${q[Q.key].length}</span></div>${q[Q.key].length ? rows(q[Q.key], { proj: true }) : `<div class="empty">Leer.</div>`}</div>`;
+  const tile = (Q) => `<button class="tile" data-quad="${Q.key}" data-qdrop="${Q.key}" aria-pressed="${quadSel === Q.key}"><b class="qname ${quadSel === Q.key ? "" : Q.cls}">${q[Q.key].length}</b><span>${Q.name}</span><small>${esc(q[Q.key][0]?.title || "leer")}</small></button>`;
   const vl = (t) => `<h2 class="vlab">${t}</h2>`;
   const sel = QUADS.find((Q) => Q.key === quadSel);
   return `<div class="quad"><div></div><h2>Dringend</h2><h2>Nicht dringend</h2>${vl("Wichtig")}${card(QUADS[0])}${card(QUADS[1])}${vl("Weniger wichtig")}${card(QUADS[2])}${card(QUADS[3])}</div>
     <div class="tiles"><div></div><h2 style="text-align:center">Dringend</h2><h2 style="text-align:center">Nicht dringend</h2>${vl("Wichtig")}${tile(QUADS[0])}${tile(QUADS[1])}${vl("Weniger")}${tile(QUADS[2])}${tile(QUADS[3])}</div>
     <div class="narrowonly"><div class="chead" style="padding-left:4px"><h2>${sel.name} · ${sel.sub}</h2></div><div class="card">${q[sel.key].length ? rows(q[sel.key], {}) : `<div class="empty">Leer.</div>`}</div></div>
-    <p class="hint">Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
+    <p class="hint">Aufgaben lassen sich in ein anderes Feld ziehen (am iPhone lange drücken). Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
 }
 
 function questionsHtml() {
@@ -770,6 +775,74 @@ document.addEventListener("submit", (e) => {
   }
 });
 
+/* Quadranten: Aufgabe in ein anderes Feld ziehen (Maus, am Touchscreen nach langem Drücken) */
+function setQuad(x, key) {
+  const wantU = key === "q1" || key === "q3", wantW = key === "q1" || key === "q2";
+  if (wantW) x.necessity = "must"; else if (x.necessity === "must") x.necessity = "should";
+  if (wantU) x.urgency = "high"; else if (x.urgency === "high") x.urgency = "medium";
+}
+async function moveToQuad(id, key) {
+  const it = find(data, id); if (!it || quadOf(it) === key) return;
+  const prev = { urgency: it.urgency, necessity: it.necessity };
+  const Q = QUADS.find((q) => q.key === key);
+  const ok = await mutate((d) => { const x = find(d, id); if (x) setQuad(x, key); }, `todo: verschoben ${id}`);
+  if (!ok) return;
+  const now = find(data, id);
+  const msg = now && quadOf(now) !== key && isUrgent(now) ? `Bleibt wegen der Frist am ${fmtDate(now.due)} dringend` : `Nach „${Q.name}“ verschoben.`;
+  toast(msg, () => mutate((d) => {
+    const x = find(d, id); if (!x) return;
+    for (const k of ["urgency", "necessity"]) { if (prev[k]) x[k] = prev[k]; else delete x[k]; }
+  }, `todo: verschoben ${id}`));
+}
+let qd = null;
+function qdStart(box, x, y) {
+  const it = find(data, box.dataset.swipe); if (!it) return false;
+  const g = document.createElement("div"); g.className = "qghost"; g.textContent = it.title;
+  document.body.appendChild(g); box.classList.add("lifted");
+  qd.active = true; qd.ghost = g; qdMove(x, y); return true;
+}
+function qdMove(x, y) {
+  qd.ghost.style.left = `${x}px`; qd.ghost.style.top = `${y}px`;
+  if (y < 90) window.scrollBy(0, -14); else if (y > innerHeight - 110) window.scrollBy(0, 14);
+  const t = document.elementFromPoint(x, y)?.closest("[data-qdrop]") || null;
+  if (t !== qd.over) { qd.over?.classList.remove("over"); t?.classList.add("over"); qd.over = t; }
+}
+function qdEnd(drop) {
+  if (!qd) return;
+  const { active, box, ghost, over, timer } = qd; qd = null; clearTimeout(timer);
+  if (!active) return;
+  ghost.remove(); box.classList.remove("lifted"); over?.classList.remove("over");
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 350);
+  if (drop && over) moveToQuad(box.dataset.swipe, over.dataset.qdrop);
+}
+const qdSource = (t) => mode === "quad" && tab === "tasks" && !readOnly && !t.closest("input, select, textarea, .detail, .check") ? t.closest(".sw") : null;
+document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  const box = qdSource(e.target); if (!box) return;
+  qd = { box, x: e.clientX, y: e.clientY, active: false };
+});
+document.addEventListener("mousemove", (e) => {
+  if (!qd || qd.touch) return;
+  if (!qd.active) { if (Math.hypot(e.clientX - qd.x, e.clientY - qd.y) < 6) return; qdStart(qd.box, e.clientX, e.clientY); }
+  e.preventDefault(); qdMove(e.clientX, e.clientY);
+});
+document.addEventListener("mouseup", () => { if (qd && !qd.touch) qdEnd(true); });
+document.addEventListener("touchstart", (e) => {
+  if (e.touches.length !== 1) { qdEnd(false); return; }
+  const box = qdSource(e.target); if (!box) return;
+  const t = e.touches[0];
+  qd = { box, x: t.clientX, y: t.clientY, active: false, touch: true };
+  qd.timer = setTimeout(() => { if (qd && !qd.active) { sw = null; qdStart(box, qd.x, qd.y); } }, 400);
+}, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (!qd?.touch) return;
+  const t = e.touches[0];
+  if (!qd.active) { if (Math.hypot(t.clientX - qd.x, t.clientY - qd.y) > 8) { clearTimeout(qd.timer); qd = null; } return; }
+  e.preventDefault(); qdMove(t.clientX, t.clientY);
+}, { passive: false });
+document.addEventListener("touchend", () => { if (qd?.touch) qdEnd(true); });
+document.addEventListener("touchcancel", () => qdEnd(false));
+
 /* Wischen nach links: verwerfen (nur Touch) */
 let sw = null;
 document.addEventListener("touchstart", (e) => {
@@ -819,7 +892,19 @@ $("#settings").addEventListener("close", () => {
     saveCfg(); load();
   } else if (v === "forget") { cfg.token = ""; saveCfg(); data = null; load(); }
 });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !busy && cfg.token) load(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkUpdate(); if (!busy && cfg.token) load(); } });
+
+/* Neue Fassung der Seite erkennen (GitHub Pages und Home-Bildschirm-Apps cachen bis zu 10 Minuten). */
+const BUILD = document.querySelector('meta[name="build"]').content;
+async function checkUpdate() {
+  try {
+    const r = await fetch(`${location.pathname}?check=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/<meta name="build" content="([^"]+)"/);
+    if (m && m[1] !== BUILD && !busy) location.replace(`${location.pathname}?v=${encodeURIComponent(m[1])}`);
+  } catch { /* offline: nichts tun */ }
+}
+checkUpdate();
 $("#where-list").innerHTML = WHERE_SUGGEST.map((w) => `<option value="${w}">`).join("");
 
 load();
