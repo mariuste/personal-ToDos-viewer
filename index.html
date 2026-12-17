@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<meta name="build" content="2026-12-17.2">
 <title>ToDos</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6f4f'/%3E%3Cpath d='M28 52l15 15 30-34' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
@@ -819,7 +820,19 @@ $("#settings").addEventListener("close", () => {
     saveCfg(); load();
   } else if (v === "forget") { cfg.token = ""; saveCfg(); data = null; load(); }
 });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !busy && cfg.token) load(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { checkUpdate(); if (!busy && cfg.token) load(); } });
+
+/* Neue Fassung der Seite erkennen (GitHub Pages und Home-Bildschirm-Apps cachen bis zu 10 Minuten). */
+const BUILD = document.querySelector('meta[name="build"]').content;
+async function checkUpdate() {
+  try {
+    const r = await fetch(`${location.pathname}?check=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/<meta name="build" content="([^"]+)"/);
+    if (m && m[1] !== BUILD && !busy) location.replace(`${location.pathname}?v=${encodeURIComponent(m[1])}`);
+  } catch { /* offline: nichts tun */ }
+}
+checkUpdate();
 $("#where-list").innerHTML = WHERE_SUGGEST.map((w) => `<option value="${w}">`).join("");
 
 load();
