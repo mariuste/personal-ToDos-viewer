@@ -104,7 +104,7 @@
   .empty { color: var(--muted); text-align: center; padding: 32px 0; }
   .add { display: flex; gap: 8px; margin-bottom: 12px; }
   .add input { flex: 1; background: var(--card); }
-  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); width: min(92vw, 480px); padding: 18px; }
+  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); width: min(92vw, 480px); padding: 18px; margin: calc(env(safe-area-inset-top) + 12px) auto auto; max-height: calc(100dvh - env(safe-area-inset-top) - 24px); overflow-y: auto; }
   dialog::backdrop { background: rgba(0,0,0,.35); }
   dialog h3 { margin: 0 0 6px; }
   dialog .field { margin-bottom: 10px; }
@@ -142,10 +142,10 @@
   <form method="dialog" id="settingsForm">
     <h3>Verbindung zu GitHub</h3>
     <p class="hint">Die Aufgaben liegen in <code>todos.json</code> in deinem privaten Repo. Für Lesen und Schreiben braucht diese Seite einen Fine-grained Token, der nur auf dieses Repo zugreift (Contents: Read and write). Er wird nur auf diesem Gerät gespeichert.</p>
+    <label class="field">Token<input type="password" name="token" autocomplete="off" placeholder="github_pat_…"></label>
     <label class="field">Repo (owner/name)<input type="text" name="repo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mariuste/personal-ToDos"></label>
     <label class="field">Branch<input type="text" name="branch" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="main"></label>
     <label class="field">Pfad<input type="text" name="path" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="todos.json"></label>
-    <label class="field">Token<input type="password" name="token" autocomplete="off" placeholder="github_pat_…"></label>
     <div class="actions">
       <button class="btn primary" value="save">Speichern</button>
       <button class="btn" value="cancel" formnovalidate>Abbrechen</button>
