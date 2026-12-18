@@ -7,9 +7,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ToDos">
-<meta name="theme-color" content="#f5f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
-<meta name="build" content="2026-12-17.3">
+<meta name="theme-color" id="tcLight" content="#f5f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" id="tcDark" content="#161616" media="(prefers-color-scheme: dark)">
+<meta name="build" content="2026-12-18.1">
+<script>
+  (function () {
+    var t = localStorage.getItem("todo-theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <title>ToDos</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6f4f'/%3E%3Cpath d='M28 52l15 15 30-34' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png">
@@ -19,12 +25,21 @@
     --accent: #2f6f4f; --accent-soft: #e3efe8; --sel: #eef4f0;
     --red: #b3261e; --red-soft: #fbe9e7; --amber: #9a5b00; --blue: #1f5aa6; --blue-soft: #e5eefa; --seg: #e7e6e0;
   }
+  :root { color-scheme: light; }
+  /* Farbschema: System (Standard), oder per data-theme auf <html> fest hell/dunkel. */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --bg: #161616; --card: #222221; --soft: #1c1c1b; --text: #ececea; --muted: #9b9b95; --line: #343432; --line2: #2c2c2a;
       --accent: #6fbf94; --accent-soft: #23382d; --sel: #23302a;
       --red: #f2867d; --red-soft: #3d2321; --amber: #f0b35a; --blue: #8ab4f0; --blue-soft: #1f2b3d; --seg: #2c2c2a;
     }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #161616; --card: #222221; --soft: #1c1c1b; --text: #ececea; --muted: #9b9b95; --line: #343432; --line2: #2c2c2a;
+    --accent: #6fbf94; --accent-soft: #23382d; --sel: #23302a;
+    --red: #f2867d; --red-soft: #3d2321; --amber: #f0b35a; --blue: #8ab4f0; --blue-soft: #1f2b3d; --seg: #2c2c2a;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -197,6 +212,9 @@
     <div class="spacer"></div>
     <select class="pill" id="projSel" aria-label="Projekt filtern"></select>
     <button class="pill wideonly" id="doneBtn" data-tab="done">Erledigt</button>
+    <div class="seg wideonly" role="group" aria-label="Farbschema" id="themeSeg">
+      <button data-theme-set="light">Hell</button><button data-theme-set="dark">Dunkel</button><button data-theme-set="system">System</button>
+    </div>
     <button class="iconbtn" id="reloadBtn" title="Neu laden" aria-label="Neu laden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <button class="iconbtn" id="settingsBtn" title="Einstellungen" aria-label="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -905,6 +923,25 @@ async function checkUpdate() {
   } catch { /* offline: nichts tun */ }
 }
 checkUpdate();
+/* Farbschema: hell, dunkel oder wie das System. Gilt pro Gerät. */
+function applyTheme(t) {
+  const root = document.documentElement;
+  if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+  // Fensterfarbe passend setzen: bei festem Schema beide Meta-Tags auf dieselbe Farbe.
+  const light = "#f5f5f2", dark = "#161616";
+  $("#tcLight").content = t === "dark" ? dark : light;
+  $("#tcDark").content = t === "light" ? light : dark;
+  document.querySelectorAll("#themeSeg [data-theme-set]").forEach((btn) =>
+    btn.setAttribute("aria-pressed", String(btn.dataset.themeSet === (t || "system"))));
+}
+$("#themeSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-theme-set]"); if (!btn) return;
+  e.stopPropagation();
+  const t = btn.dataset.themeSet;
+  if (t === "system") localStorage.removeItem("todo-theme"); else localStorage.setItem("todo-theme", t);
+  applyTheme(t);
+});
+applyTheme(localStorage.getItem("todo-theme") || "system");
 $("#where-list").innerHTML = WHERE_SUGGEST.map((w) => `<option value="${w}">`).join("");
 
 load();
