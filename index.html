@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" id="tcLight" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" id="tcDark" content="#161616" media="(prefers-color-scheme: dark)">
-<meta name="build" content="2026-12-18.1">
+<meta name="build" content="2026-12-18.2">
 <script>
   (function () {
     var t = localStorage.getItem("todo-theme");
@@ -114,6 +114,10 @@
   .step input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
   .step .sdone { text-decoration: line-through; color: var(--muted); }
   .snote { display: block; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+  .donetoggle { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 3px 0; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .donetoggle svg { flex: none; width: 14px; height: 14px; transition: transform .15s; }
+  .donetoggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .donesteps { padding-left: 2px; border-left: 2px solid var(--line2); margin: 0 0 4px 6px; padding-left: 10px; }
 
   .detail { padding: 12px 14px 14px 46px; background: var(--soft); border-top: 1px solid var(--line2); font-size: 14px; }
   .pane .detail { padding: 0; background: none; border: 0; }
@@ -435,10 +439,24 @@ function visibleItems() {
   return data.items.filter((i) => projFilter === "__none" ? !i.project : i.project === projFilter);
 }
 
+const openDoneSteps = new Set();   // Aufgaben, deren erledigte Schritte aufgeklappt sind
+const justChecked = new Set();     // in dieser Sitzung abgehakte Schritte (id#index)
+function stepHtml(it, s, i) {
+  return `<label class="step"><input type="checkbox" data-act="step" data-id="${esc(it.id)}" data-i="${i}" ${s.done ? "checked" : ""} ${readOnly ? "disabled" : ""}><span><span class="${s.done ? "sdone" : ""}">${esc(s.title)}</span>${s.note ? `<span class="snote">${esc(s.note)}</span>` : ""}</span></label>`;
+}
 function stepsHtml(it, openOnly) {
-  const list = (it.steps || []).map((s, i) => [s, i]).filter(([s]) => !openOnly || !s.done || s.done_at === todayStr());
-  if (!list.length) return "";
-  return `<div class="steps">${list.map(([s, i]) => `<label class="step"><input type="checkbox" data-act="step" data-id="${esc(it.id)}" data-i="${i}" ${s.done ? "checked" : ""} ${readOnly ? "disabled" : ""}><span><span class="${s.done ? "sdone" : ""}">${esc(s.title)}</span>${s.note ? `<span class="snote">${esc(s.note)}</span>` : ""}</span></label>`).join("")}</div>`;
+  const all = (it.steps || []).map((s, i) => [s, i]);
+  if (openOnly) {
+    // In der Liste nur offene Schritte, plus die gerade eben abgehakten (zum Rückgängigmachen).
+    const list = all.filter(([s, i]) => !s.done || justChecked.has(`${it.id}#${i}`));
+    return list.length ? `<div class="steps">${list.map(([s, i]) => stepHtml(it, s, i)).join("")}</div>` : "";
+  }
+  // Details: erledigte Schritte eingeklappt hinter „N erledigt“, offene darunter.
+  const done = all.filter(([s]) => s.done), open = all.filter(([s]) => !s.done);
+  if (!all.length) return "";
+  const isOpen = openDoneSteps.has(it.id);
+  const toggle = done.length ? `<button class="donetoggle" data-act="donesteps" data-id="${esc(it.id)}" aria-expanded="${isOpen}">${CHEV}<span>${done.length} erledigt</span></button>` : "";
+  return `<div class="steps">${toggle}${isOpen ? `<div class="donesteps">${done.map(([s, i]) => stepHtml(it, s, i)).join("")}</div>` : ""}${open.map(([s, i]) => stepHtml(it, s, i)).join("")}</div>`;
 }
 
 function rowHtml(it, o = {}) {
@@ -728,6 +746,7 @@ document.addEventListener("click", (e) => {
     case "drop": dropItem(id); break;
     case "edit": editId = id; if (inlineMode()) openIds.add(id); else selectedId = id; render(); break;
     case "canceledit": editId = null; render(); break;
+    case "donesteps": openDoneSteps.has(id) ? openDoneSteps.delete(id) : openDoneSteps.add(id); render(); break;
     case "sec": { const k = el.dataset.sec; openSec.has(k) ? openSec.delete(k) : openSec.add(k); render(); break; }
     case "long": { const n = el.dataset.name; openLong.has(n) ? openLong.delete(n) : openLong.add(n); render(); break; }
   }
@@ -738,7 +757,8 @@ document.addEventListener("change", async (e) => {
   if (el.id === "projSel") { projFilter = el.value; localStorage.setItem("todo-proj", projFilter); render(); return; }
   if (el.dataset.act === "step") {
     const id = el.dataset.id, i = Number(el.dataset.i), val = el.checked;
-    mutate((d) => { const x = find(d, id); if (x?.steps?.[i]) { x.steps[i].done = val; if (val) x.steps[i].done_at = todayStr(); else delete x.steps[i].done_at; } },
+    if (val) justChecked.add(`${id}#${i}`); else justChecked.delete(`${id}#${i}`);
+  mutate((d) => { const x = find(d, id); if (x?.steps?.[i]) { x.steps[i].done = val; if (val) x.steps[i].done_at = todayStr(); else delete x.steps[i].done_at; } },
       `todo: Schritt ${val ? "erledigt" : "geöffnet"} ${id}#${i + 1}`);
   } else if (el.dataset.act === "upload" && el.files[0]) {
     const id = el.dataset.id, file = el.files[0];
