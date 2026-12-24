@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" id="tcLight" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" id="tcDark" content="#161616" media="(prefers-color-scheme: dark)">
-<meta name="build" content="2026-12-18.2">
+<meta name="build" content="2026-12-24.1">
 <script>
   (function () {
     var t = localStorage.getItem("todo-theme");
@@ -77,6 +77,7 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .pad { padding: 14px 16px; }
   .chead { display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 8px; flex-wrap: wrap; }
+  .chead.today h2 { font-size: 21px; color: var(--text); }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; font-weight: 600; }
   .hint { font-size: 13px; color: var(--muted); }
   .sechead { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 16px 14px 8px; text-align: left; cursor: pointer; }
@@ -86,7 +87,7 @@
   .more[aria-expanded="true"] svg { transform: rotate(90deg); }
   .more .sum { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 
-  .sw { position: relative; background: var(--red); border-top: 1px solid var(--line2); }
+  .sw { position: relative; background: var(--muted); border-top: 1px solid var(--line2); }
   .sw::after { content: "Verwerfen"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: #fff; font-weight: 600; font-size: 14px; }
   .sw > .inner { position: relative; z-index: 1; background: var(--card); transition: transform .2s; }
   .sw.dragging > .inner { transition: none; }
@@ -97,8 +98,8 @@
   .row { display: flex; gap: 10px; align-items: center; padding: 9px 14px; }
   .row.sel { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
   .check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; color: var(--bg); }
-  .check.u-high { border-color: var(--red); }
-  .check.u-medium { border-color: var(--amber); }
+  .check.u-high { border-color: var(--accent); border-width: 2.5px; }
+  .check.u-medium { border-color: var(--accent); }
   .check.on { background: var(--accent); border-color: var(--accent); }
   .check.on::after { content: ""; width: 10px; height: 6px; border: 2px solid var(--bg); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
   .rbody { flex: 1; min-width: 0; cursor: pointer; border: 0; background: none; padding: 0; text-align: left; display: flex; align-items: center; gap: 10px; }
@@ -106,7 +107,7 @@
   .done .title { text-decoration: line-through; color: var(--muted); }
   .ptag { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .due { font-size: 13px; font-weight: 500; white-space: nowrap; }
-  .due.red { color: var(--red); } .due.amber { color: var(--amber); } .due.plain { color: var(--muted); font-weight: 400; }
+  .due.red { color: var(--accent); font-weight: 650; } .due.amber { color: var(--text); } .due.plain { color: var(--muted); font-weight: 400; }
   .cnt { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
   .steps { padding: 0 14px 6px 46px; }
@@ -162,7 +163,7 @@
   .quad { display: grid; grid-template-columns: 24px repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
   .vlab { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; align-self: stretch; }
   .qname { font-size: 17px; font-weight: 650; }
-  .qname.red { color: var(--red); } .qname.amber { color: var(--amber); }
+  .qname.red { color: var(--accent); } .qname.amber { color: var(--text); }
   .tiles { display: grid; grid-template-columns: 22px repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
   .tile { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 84px; }
   .tile b { font-size: 24px; } .tile span { font-weight: 600; font-size: 15px; } .tile small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -296,6 +297,7 @@ const isLong = (it, L = longNames()) => !!it.project && L.has(it.project);
 const inInbox = (it, L) => isActive(it) && !isLong(it, L) && (!it.urgency || !it.necessity);
 const followUpDue = (it) => it.status === "waiting" && it.due && daysUntil(it.due) <= 0;
 const openSteps = (it) => (it.steps || []).filter((s) => !s.done).length;
+const isToday = (it) => !!it.due && daysUntil(it.due) <= 0 && (it.status === "open" || followUpDue(it));
 const isVorhaben = (it) => (it.steps || []).length >= VORHABEN_STEPS;
 function score(it) {
   let s = (URGENCY[it.urgency] || 2) * 2 + (NECESSITY[it.necessity] || 2) * 1.5;
@@ -424,8 +426,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
 function fmtDate(iso, year = false) { const [y, m, d] = iso.split("-"); return `${d}.${m}.${year ? y.slice(2) : ""}`; }
 function fmtDue(iso) {
   const d = daysUntil(iso);
-  if (d < 0) return ["überfällig", "red"];
-  if (d === 0) return ["heute", "red"];
+  if (d <= 0) return ["heute", "red"];
   if (d === 1) return ["morgen", "amber"];
   if (d <= 7) return [`in ${d} Tagen`, "amber"];
   return [`bis ${fmtDate(iso)}`, "plain"];
@@ -488,7 +489,7 @@ function detailHtml(it, pane) {
   facts.push(["Projekt", it.project || "ohne Projekt"]);
   if (!isLong(it)) facts.push(["Einordnung", it.urgency && it.necessity ? `${U_LABEL[it.urgency]}, ${N_LABEL[it.necessity]}` : "noch nicht eingeordnet"]);
   if (it.status === "waiting") facts.push(["Wartet auf", it.waiting_for + (it.due ? `, nachhaken am ${fmtDate(it.due, true)}` : "")]);
-  else facts.push(["Fällig", it.due ? `${fmtDate(it.due, true)} (${fmtDue(it.due)[0]})` : "keine Frist"]);
+  else facts.push(["Fällig", it.due ? daysUntil(it.due) < 0 ? fmtDate(it.due, true) : `${fmtDate(it.due, true)} (${fmtDue(it.due)[0]})` : "keine Frist"]);
   if (it.where) facts.push(["Wo", it.where]);
   const st = it.steps || [];
   const atts = it.attachments?.length ? `<div class="dsec">Anhänge</div><div class="atts">${it.attachments.map((a) => a.purged
@@ -548,7 +549,9 @@ function moreBtn(key, label, list) {
 }
 
 function listHtml() {
-  const L = longNames(), items = visibleItems().filter(isActive);
+  const L = longNames(), all = visibleItems().filter(isActive);
+  const today = sorted(all.filter((i) => !isLong(i, L) && isToday(i)));
+  const items = all.filter((i) => !today.includes(i));
   const inbox = items.filter((i) => inInbox(i, L));
   const rest = items.filter((i) => !inInbox(i, L) && !isLong(i, L));
   const waiting = sorted(rest.filter((i) => i.status === "waiting" && !followUpDue(i)));
@@ -556,8 +559,10 @@ function listHtml() {
   const g = { now: [], small: [], vorhaben: [] };
   for (const it of act) g[it.status === "waiting" ? "now" : nowGroup(it)].push(it);
   let h = `<div class="card">`;
-  if (inbox.length) h += `<div class="chead"><h2>Inbox</h2><span class="hint">noch nicht eingeordnet, Claude sortiert sie oder du in den Details</span></div>${rows(inbox, { steps: false })}`;
-  h += `<div class="chead"${inbox.length ? ` style="border-top:1px solid var(--line)"` : ""}><h2>Jetzt dran</h2><span class="hint">dringend oder bald fällig · blauer Punkt: Rückfrage offen</span></div>`;
+  if (today.length) h += `<div class="chead today"><h2>Heute</h2><span class="hint">für heute vorgesehen</span></div>${rows(today, { steps: true })}`;
+  const sep = today.length ? ` style="border-top:1px solid var(--line)"` : "";
+  if (inbox.length) h += `<div class="chead"${sep}><h2>Inbox</h2><span class="hint">noch nicht eingeordnet, Claude sortiert sie oder du in den Details</span></div>${rows(inbox, { steps: false })}`;
+  h += `<div class="chead"${inbox.length || today.length ? ` style="border-top:1px solid var(--line)"` : ""}><h2>Jetzt dran</h2><span class="hint">dringend oder bald fällig · blauer Punkt: Rückfrage offen</span></div>`;
   h += g.now.length ? rows(sorted(g.now), { steps: true }) : `<div class="empty">Nichts Dringendes.</div>`;
   if (g.small.length) h += moreBtn("small", "Für zwischendurch", sorted(g.small));
   if (waiting.length) h += moreBtn("waiting", "Wartet auf andere", waiting);
