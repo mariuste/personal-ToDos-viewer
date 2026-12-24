@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" id="tcLight" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" id="tcDark" content="#161616" media="(prefers-color-scheme: dark)">
-<meta name="build" content="2026-12-24.1">
+<meta name="build" content="2026-12-24.3">
 <script>
   (function () {
     var t = localStorage.getItem("todo-theme");
@@ -124,6 +124,11 @@
   .pane .detail { padding: 0; background: none; border: 0; }
   .detail .steps { padding: 0; }
   .dtitle { font-size: 20px; font-weight: 650; margin: 6px 0 8px; overflow-wrap: anywhere; }
+  .qpick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 12px; }
+  .qpick button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 14px; text-align: left; cursor: pointer; }
+  .qpick button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .qpick small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  body.quadmode .sw { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .facts { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; margin-bottom: 10px; }
   .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
   .dsec { font-weight: 600; margin: 12px 0 4px; display: flex; justify-content: space-between; }
@@ -205,6 +210,74 @@
     .quad { display: none; }
   }
   @media (min-width: 980px) { .tiles, .narrowonly { display: none; } }
+
+  /* Tagesansicht */
+  .dhead { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px 0 14px; }
+  .dhead h2 { font-size: 20px; font-weight: 700; text-transform: none; letter-spacing: -.01em; color: var(--text); }
+  .dhead .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+  .dhead .iconbtn:disabled { opacity: .25; }
+  .dnote { padding: 0 14px 8px; font-size: 13px; color: var(--muted); }
+  .dall { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 10px; scrollbar-width: none; }
+  .dall::-webkit-scrollbar { display: none; }
+  .dall > * { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--accent-soft); font-size: 14px; font-weight: 600; line-height: 36px; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dall button { cursor: pointer; }
+  .dall .termin { background: var(--text); color: var(--bg); }
+  #dcal { overflow-y: auto; position: relative; isolation: isolate; border-block: 1px solid var(--line); overscroll-behavior: contain; scrollbar-width: none; }
+  #dcal::-webkit-scrollbar { display: none; }
+  #dgrid { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dhour { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); }
+  .dhour.half { left: 58px; border-top: 1px dotted var(--line); }
+  .dhour span, .dnowline span { position: absolute; left: 12px; top: -9px; padding-right: 6px; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--card); }
+  .dpast { position: absolute; inset: 0 0 auto 58px; background: var(--bg); opacity: .7; }
+  .dnowline { position: absolute; left: 0; right: 0; height: 0; z-index: 4; pointer-events: none; }
+  .dnowline::before { content: ""; position: absolute; left: 58px; right: 0; top: -1px; height: 2px; background: var(--accent); }
+  .dnowline::after { content: ""; position: absolute; left: 53px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .dnowline span { color: var(--accent); font-weight: 650; }
+  .dlane { position: absolute; left: 62px; right: 12px; top: 0; height: 0; }
+  .dgap { position: absolute; left: 10px; display: flex; align-items: center; color: var(--muted); font-size: 14px; pointer-events: none; }
+  .ev { position: absolute; z-index: 2; border-radius: 8px; padding: 0 10px; overflow: hidden; background: var(--accent-soft); border: 1px solid var(--card); cursor: grab; touch-action: pan-y; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; transition: top .18s, height .18s; }
+  .ev b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev span { font-size: 13px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ev.s { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .ev.s b { font-size: 14px; flex: 1; min-width: 0; } .ev.s span { flex: none; }
+  .ev.l { justify-content: flex-start; padding-top: 8px; }
+  .ev.pause { background: var(--blue-soft); }
+  .ev.termin { background: var(--text); color: var(--bg); cursor: pointer; } .ev.termin span { color: inherit; opacity: .8; }
+  .ev.draft { background: var(--card); border: 2px dashed var(--accent); } .ev.draft.pause { border-color: var(--blue); }
+  .ev.done { background: var(--seg); color: var(--muted); cursor: default; } .ev.done b { text-decoration: line-through; font-weight: 500; }
+  .ev.up { z-index: 6; transition: none; cursor: grabbing; box-shadow: 0 8px 24px rgba(0,0,0,.3); outline: 2px solid var(--accent); }
+  .dnow { display: flex; gap: 8px; align-items: center; padding: 10px 14px; }
+  .dnow > div { flex: 1; min-width: 0; }
+  .dnow b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; line-height: 1.2; }
+  .dnow span { font-size: 14px; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dnow .btn { flex: none; min-height: 46px; padding: 0 13px; font-size: 15px; font-weight: 600; }
+  .planbtn { flex: none; border: 0; background: none; color: var(--muted); width: 40px; height: 40px; margin: -8px -8px -8px 0; display: grid; place-items: center; cursor: pointer; }
+  body.daymode .projbar { display: none; }
+  #daySheet { border: 0; width: 100%; max-width: 560px; margin: auto auto 0; border-radius: 20px 20px 0 0; padding: 20px 16px calc(env(safe-area-inset-bottom) + 14px); max-height: calc(100% - env(safe-area-inset-top) - 12px); }
+  #daySheet h3 { font-size: 20px; margin: 0 4px 2px; overflow-wrap: anywhere; } #daySheet p { margin: 0 4px 12px; font-size: 15px; color: var(--muted); }
+  #daySheet h4 { margin: 18px 4px 0; font-size: 15px; }
+  #daySheet button { border: 0; border-radius: 12px; background: var(--bg); cursor: pointer; }
+  #daySheet .opt { display: block; width: 100%; min-height: 56px; padding: 9px 14px; margin-top: 8px; text-align: left; }
+  #daySheet .opt b { display: block; font-weight: 600; } #daySheet .opt span { display: block; font-size: 14px; color: var(--muted); }
+  #daySheet .tip { background: var(--accent-soft); } #daySheet .tip b { font-size: 17px; }
+  .pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+  #daySheet .pick button { min-height: 46px; padding: 0 2px; font-weight: 600; font-size: 15px; }
+  #daySheet button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+  .month { margin-top: 10px; }
+  .month > div { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; font-weight: 600; }
+  .month section { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .month section > span { font-size: 13px; color: var(--muted); padding: 4px 0; }
+  #daySheet .month button { min-height: 42px; background: none; position: relative; display: grid; place-items: center; }
+  #daySheet .month button[aria-pressed="true"] { background: var(--accent); }
+  .month button:disabled { opacity: .3; }
+  .month .has::after { content: ""; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .6; }
+  #daySheet input[type=time] { font-size: 20px; font-weight: 600; min-height: 50px; margin-top: 8px; padding: 0 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; width: 100%; -webkit-appearance: none; appearance: none; }
+  #daySheet #phint { margin: 10px 4px 0; font-size: 14px; }
+  #daySheet .go { display: block; width: 100%; min-height: 50px; margin-top: 16px; background: var(--accent); color: var(--bg); font-weight: 650; }
+  #daySheet .plain { display: block; width: 100%; min-height: 46px; margin-top: 4px; background: none; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .ev { transition: none; } }
+  @media (max-width: 979px) { body.daymode .toast { bottom: calc(env(safe-area-inset-bottom) + 150px); } }
+  @media (max-width: 460px) { header h1 { display: none; } .top .seg button { padding: 8px 12px; } }
 </style>
 </head>
 <body>
@@ -212,7 +285,7 @@
   <div class="top">
     <h1>ToDos</h1>
     <div class="seg" role="group" aria-label="Ansicht">
-      <button data-mode="list">Liste</button><button data-mode="quad">Quadranten</button>
+      <button data-mode="day">Tag</button><button data-mode="quad">Quadranten</button><button data-mode="list">Liste</button>
     </div>
     <div class="spacer"></div>
     <select class="pill" id="projSel" aria-label="Projekt filtern"></select>
@@ -234,6 +307,8 @@
 <div id="toastHost"></div>
 <datalist id="where-list"></datalist>
 <datalist id="project-list"></datalist>
+
+<dialog id="daySheet"></dialog>
 
 <dialog id="settings">
   <form method="dialog" id="settingsForm">
@@ -273,7 +348,7 @@ const $ = (sel) => document.querySelector(sel);
 const wideMQ = matchMedia("(min-width: 980px)");
 let cfg = loadCfg();
 let data = null, sha = null, readOnly = true, busy = false;
-let mode = localStorage.getItem("todo-mode") || "list";   // list | quad
+let mode = localStorage.getItem("todo-mode") || "list";   // day | quad | list
 let tab = "tasks";                                       // tasks | projects | questions | done
 let projFilter = localStorage.getItem("todo-proj") || "";
 let selectedId = null, editId = null, quadSel = "q1";
@@ -342,13 +417,13 @@ async function load() {
   setStatus("Lade …");
   try {
     if (cfg.token) {
-      const res = await fetchRemote();
-      data = res.data; sha = res.sha; readOnly = false;
+      const [res, cal] = await Promise.all([fetchRemote(), fetchCalendar()]);
+      data = res.data; sha = res.sha; calEvents = cal; readOnly = false;
       setStatus(`Synchronisiert ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`);
     } else {
       const r = await fetch("../todos.json", { cache: "no-store" });
       if (!r.ok) throw new Error("Kein Token gesetzt. Tippe oben rechts auf das Zahnrad, um die Verbindung einzurichten.");
-      data = await r.json(); sha = null; readOnly = true;
+      data = await r.json(); sha = null; calEvents = await fetchCalendar(); readOnly = true;
       setStatus("Nur lesen (lokale Datei). Für Änderungen Token in den Einstellungen eintragen.");
     }
   } catch (e) {
@@ -432,7 +507,7 @@ function fmtDue(iso) {
   return [`bis ${fmtDate(iso)}`, "plain"];
 }
 const CHEV = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-const inlineMode = () => !wideMQ.matches || mode === "quad" || tab !== "tasks";
+const inlineMode = () => !wideMQ.matches || mode !== "list" || tab !== "tasks";
 const projectNames = () => (data?.projects || []).map((p) => p.name);
 
 function visibleItems() {
@@ -474,7 +549,7 @@ function rowHtml(it, o = {}) {
   if (it.needs_clarification && !done) right.push(`<span class="dot" title="Rückfrage offen" role="img" aria-label="Rückfrage offen"></span>`);
   const row = `<div class="row ${sel ? "sel" : ""} ${done ? "done" : ""}">
       <button class="check u-${esc(it.urgency)} ${done ? "on" : ""}" data-act="toggle" data-id="${id}" aria-label="${done ? "Wieder öffnen" : "Erledigt"}" ${readOnly ? "disabled" : ""}></button>
-      <button class="rbody" data-act="open" data-id="${id}" aria-expanded="${expanded || sel}"><span class="title">${esc(it.title)}</span>${right.join("")}</button>
+      <button class="rbody" data-act="open" data-id="${id}" aria-expanded="${expanded || sel}"><span class="title">${esc(it.title)}</span>${right.join("")}</button>${o.plan && !done ? planBtn(it) : ""}
     </div>
     ${o.steps && !expanded && !done ? stepsHtml(it, true) : ""}
     ${expanded ? `<div class="detail">${detailHtml(it, false)}</div>` : ""}`;
@@ -491,6 +566,7 @@ function detailHtml(it, pane) {
   if (it.status === "waiting") facts.push(["Wartet auf", it.waiting_for + (it.due ? `, nachhaken am ${fmtDate(it.due, true)}` : "")]);
   else facts.push(["Fällig", it.due ? daysUntil(it.due) < 0 ? fmtDate(it.due, true) : `${fmtDate(it.due, true)} (${fmtDue(it.due)[0]})` : "keine Frist"]);
   if (it.where) facts.push(["Wo", it.where]);
+  if (isActive(it) && it.plan?.day >= todayStr()) facts.push(["Eingeplant", `${dayWhen(it.plan.day)}${it.plan.time ? `, ${it.plan.time}` : ""}`]);
   const st = it.steps || [];
   const atts = it.attachments?.length ? `<div class="dsec">Anhänge</div><div class="atts">${it.attachments.map((a) => a.purged
     ? `<span class="att gone">${esc(a.title || a.path)} (gelöscht ${fmtDate(a.purged, true)})</span>`
@@ -498,11 +574,13 @@ function detailHtml(it, pane) {
   const active = isActive(it), id = esc(it.id);
   return `${pane ? `<div class="dtitle">${esc(it.title)}</div>` : ""}
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    ${!readOnly && active && it.status === "open" && !isLong(it) ? quadPick(it) : ""}
     ${it.needs_clarification && active ? `<div class="question"><strong>Rückfrage von Claude</strong>${esc(it.needs_clarification)}${answerForm(it)}</div>` : ""}
     ${st.length ? `<div class="dsec"><span>Schritte</span><span class="hint">${st.filter((s) => s.done).length} von ${st.length}</span></div>${stepsHtml(it, false)}` : ""}
     ${it.notes ? `<div class="dsec">Notizen</div><p class="notes">${esc(it.notes)}</p>` : ""}
     ${atts}
     ${readOnly ? "" : `<div class="actions">
+      ${active ? `<button class="btn small" data-day="plan" data-id="${id}">Einplanen</button>` : ""}
       <button class="btn small" data-act="edit" data-id="${id}">Bearbeiten</button>
       <button class="btn small ${active ? "primary" : ""}" data-act="toggle" data-id="${id}">${active ? "Erledigt" : "Wieder öffnen"}</button>
       <span class="spacer"></span>
@@ -511,6 +589,10 @@ function detailHtml(it, pane) {
     <div class="meta">${it.created ? `angelegt ${fmtDate(it.created, true)}` : ""}${it.done_at ? ` · ${it.status === "dropped" ? "verworfen" : "erledigt"} ${fmtDate(it.done_at, true)}` : ""}</div>`;
 }
 
+function quadPick(it) {
+  const cur = inInbox(it, longNames()) ? "" : quadOf(it);
+  return `<div class="dsec">Quadrant</div><div class="qpick">${QUADS.map((Q) => `<button data-act="quad" data-id="${esc(it.id)}" data-q="${Q.key}" aria-pressed="${cur === Q.key}">${Q.name}<small>${Q.sub}</small></button>`).join("")}</div>`;
+}
 function answerForm(it) {
   return readOnly ? "" : `<form class="answer" data-id="${esc(it.id)}" style="display:flex;gap:6px;margin-top:8px"><input type="text" name="answer" aria-label="Antwort" placeholder="Antwort …" enterkeyhint="send"><button class="btn small primary">Senden</button></form>`;
 }
@@ -587,14 +669,14 @@ function quadItems() {
 }
 function quadHtml() {
   const q = quadItems();
-  const card = (Q) => `<div class="card" data-qdrop="${Q.key}"><div class="chead"><span class="qname ${Q.cls}">${Q.name}</span><span class="hint">${q[Q.key].length}</span></div>${q[Q.key].length ? rows(q[Q.key], { proj: true }) : `<div class="empty">Leer.</div>`}</div>`;
+  const card = (Q) => `<div class="card" data-qdrop="${Q.key}"><div class="chead"><span class="qname ${Q.cls}">${Q.name}</span><span class="hint">${q[Q.key].length}</span></div>${q[Q.key].length ? rows(q[Q.key], { proj: true, plan: true }) : `<div class="empty">Leer.</div>`}</div>`;
   const tile = (Q) => `<button class="tile" data-quad="${Q.key}" data-qdrop="${Q.key}" aria-pressed="${quadSel === Q.key}"><b class="qname ${quadSel === Q.key ? "" : Q.cls}">${q[Q.key].length}</b><span>${Q.name}</span><small>${esc(q[Q.key][0]?.title || "leer")}</small></button>`;
   const vl = (t) => `<h2 class="vlab">${t}</h2>`;
   const sel = QUADS.find((Q) => Q.key === quadSel);
   return `<div class="quad"><div></div><h2>Dringend</h2><h2>Nicht dringend</h2>${vl("Wichtig")}${card(QUADS[0])}${card(QUADS[1])}${vl("Weniger wichtig")}${card(QUADS[2])}${card(QUADS[3])}</div>
     <div class="tiles"><div></div><h2 style="text-align:center">Dringend</h2><h2 style="text-align:center">Nicht dringend</h2>${vl("Wichtig")}${tile(QUADS[0])}${tile(QUADS[1])}${vl("Weniger")}${tile(QUADS[2])}${tile(QUADS[3])}</div>
-    <div class="narrowonly"><div class="chead" style="padding-left:4px"><h2>${sel.name} · ${sel.sub}</h2></div><div class="card">${q[sel.key].length ? rows(q[sel.key], {}) : `<div class="empty">Leer.</div>`}</div></div>
-    <p class="hint">Aufgaben lassen sich in ein anderes Feld ziehen (am iPhone lange drücken). Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
+    <div class="narrowonly"><div class="chead" style="padding-left:4px"><h2>${sel.name} · ${sel.sub}</h2></div><div class="card">${q[sel.key].length ? rows(q[sel.key], { plan: true }) : `<div class="empty">Leer.</div>`}</div></div>
+    <p class="hint">Aufgaben lassen sich in ein anderes Feld ziehen (am iPhone lange drücken und auf eine Kachel ziehen) oder in den Details unter „Quadrant“ umsetzen. Das Kalendersymbol plant eine Aufgabe für einen Tag ein. Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
 }
 
 function questionsHtml() {
@@ -640,6 +722,8 @@ function paneHtml() {
 }
 
 function renderChrome() {
+  document.body.classList.toggle("quadmode", mode === "quad" && tab === "tasks");
+  document.body.classList.toggle("daymode", mode === "day" && tab === "tasks");
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(mode === b.dataset.mode && tab === "tasks")));
   $("#doneBtn").setAttribute("aria-pressed", String(tab === "done"));
   const L = longNames();
@@ -658,6 +742,7 @@ function renderChrome() {
 }
 
 function render() {
+  if (D?.up) return;   // während des Ziehens nicht neu aufbauen
   renderChrome();
   if (!data) { $("#content").innerHTML = `<div class="empty">Keine Daten geladen.</div>`; $("#aside").innerHTML = ""; return; }
   const wide = wideMQ.matches;
@@ -666,9 +751,9 @@ function render() {
   if (tab === "done") main = doneHtml();
   else if (tab === "projects") main = longHtml() + `<div style="height:12px"></div>` + allProjectsHtml();
   else if (tab === "questions") main = questionsHtml();
-  else main = mode === "quad" ? quadHtml() : listHtml();
+  else main = mode === "day" ? dayHtml() : mode === "quad" ? quadHtml() : listHtml();
   $("#content").innerHTML = main;
-  document.querySelector("main").classList.toggle("quadmode", mode === "quad" && tab === "tasks");
+  document.querySelector("main").classList.toggle("quadmode", mode !== "list" && tab === "tasks");
   if (wide && mode === "list" && tab === "tasks" && !data.items.some((i) => i.id === selectedId && isActive(i))) {
     const first = $("#content .rbody");
     selectedId = first ? first.dataset.id : null;
@@ -676,6 +761,7 @@ function render() {
   }
   $("#aside").innerHTML = wide ? (mode === "list" && tab === "tasks" ? paneHtml() : "") + questionsHtml() + longHtml() : "";
   loadAttachmentPreviews();
+  if (mode === "day" && tab === "tasks") mountDay();
 }
 
 function loadAttachmentPreviews() {
@@ -749,6 +835,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "drop": dropItem(id); break;
+    case "quad": moveToQuad(id, el.dataset.q); break;
     case "edit": editId = id; if (inlineMode()) openIds.add(id); else selectedId = id; render(); break;
     case "canceledit": editId = null; render(); break;
     case "donesteps": openDoneSteps.has(id) ? openDoneSteps.delete(id) : openDoneSteps.add(id); render(); break;
@@ -818,14 +905,510 @@ document.addEventListener("submit", (e) => {
   }
 });
 
+/* ---------- Tagesansicht ----------
+   Einplanung steht in der Aufgabe: plan { day, time?, minutes? }, geschätzte Dauer in minutes.
+   Pausen stehen in data.breaks, der Tagesvorschlag von Claude in data.proposal, Termine in calendar.json. */
+const DEFAULT_MINUTES = 30, SNAP = 5, DAY_FROM = 540, DAY_START = 600, DAY_TO = 1200, MIDNIGHT = 1440;
+const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const SAME = { Zuhause: "beides zu Hause", Rechner: "beides am Rechner", Online: "beides online", Telefon: "beides am Telefon", Unterwegs: "beides unterwegs", Werkstatt: "beides in der Werkstatt" };
+let calEvents = null;      // Termine aus calendar.json, null = nicht verbunden
+let dayISO = null;         // angezeigter Tag, null = heute
+let draft = null;          // offener Vorschlag { day, src, note, blocks }
+let dayView = { iso: null, top: 0 }, PX = 1.5, P = null, D = null, sheetOpts = [], dayList = [];
+
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const dur = (m) => m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ""}`;
+const clock = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const nowSnap = () => Math.floor(clock() / SNAP) * SNAP;
+const addDays = (iso, n) => { const d = parseDate(iso); d.setDate(d.getDate() + n); return isoDate(d); };
+const shownDay = () => dayISO && dayISO > todayStr() ? dayISO : todayStr();
+const dayLabel = (iso) => { const d = parseDate(iso); return `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()]}., ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const dayWhen = (iso) => { const n = daysUntil(iso); return n === 0 ? "heute" : n === 1 ? "morgen" : dayLabel(iso); };
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const minutesOf = (it) => it.plan?.minutes || it.minutes || DEFAULT_MINUTES;
+const earliest = (iso) => iso === todayStr() ? nowSnap() : 0;
+const pickFrom = (iso) => iso === todayStr() ? nowSnap() : DAY_FROM;
+
+async function fetchCalendar() {
+  try {
+    if (!cfg.token) { const r = await fetch("../calendar.json", { cache: "no-store" }); return r.ok ? (await r.json()).events : null; }
+    const r = await fetch(`${contentsUrl("calendar.json")}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers: headers({ Accept: "application/vnd.github.raw+json" }), cache: "no-store" });
+    return r.ok ? (await r.json()).events : r.status === 404 ? null : calEvents;
+  } catch { return calEvents; }
+}
+
+/* Alle Blöcke eines Tages. at = Minuten seit Mitternacht, null = ohne Uhrzeit. */
+function dayBlocks(day) {
+  const today = todayStr(), isT = day === today, out = [];
+  for (const it of data.items) {
+    const p = it.plan, b = { key: `i:${it.id}`, id: it.id, t: it.title, d: minutesOf(it), at: null, o: null };
+    if (!isActive(it)) {
+      if (it.status === "done" && p?.time && p.day === day && it.done_at === day) out.push({ ...b, at: toMin(p.time), done: true });
+    } else if (p && (p.day === day || (isT && p.day < today))) {
+      // Vorbei und nicht erledigt: steht ohne Uhrzeit oben, ohne weiteren Hinweis.
+      if (p.time && p.day === day && !(isT && toMin(p.time) + b.d <= clock())) b.at = b.o = toMin(p.time);
+      out.push(b);
+    } else if (!p && (isT ? isToday(it) : it.due === day)) out.push(b);
+  }
+  for (const b of data.breaks || []) if (b.day === day) {
+    const at = toMin(b.time);
+    out.push({ key: `b:${b.id}`, t: b.title, d: b.minutes, at, o: at, kind: "pause", done: isT && at + b.minutes <= clock() });
+  }
+  for (const e of calEvents || []) {
+    const s = e.start.slice(0, 10), z = e.end.slice(0, 10), allday = !e.start.includes("T");
+    if (s > day || z < day || (allday && z === day && s !== z)) continue;
+    const b = { key: `e:${e.id}`, t: e.title, kind: "termin", fixed: true, soft: !!e.free, where: e.location, at: null, d: 0 };
+    if (!allday) {
+      const a = s < day ? 0 : toMin(e.start.slice(11)), o = z > day ? MIDNIGHT : toMin(e.end.slice(11));
+      if (o <= a && s < day) continue;
+      if (a === 0 && o === MIDNIGHT) b.soft = true; else { b.at = a; b.d = Math.max(SNAP, o - a); }
+    }
+    out.push(b);
+  }
+  syncDraft(day);
+  if (draft?.day === day) {
+    const min = earliest(day);
+    for (const x of draft.blocks) {
+      const at = nearest(Math.max(min, x.at), x.d, hard(out), min);
+      if (at != null) out.push({ ...x, at, o: at, draft: true });
+    }
+  }
+  return out;
+}
+// Vorschlag von Claude aus der Datei übernehmen, soweit er noch passt.
+function syncDraft(day) {
+  const fits = (id) => { const it = find(data, id); return it && isActive(it) && !(it.plan?.time && it.plan.day >= day); };
+  const p = data.proposal;
+  if (draft && draft.src === "claude" && (!p || JSON.stringify(p) !== draft.raw)) draft = null;
+  if (!draft && p?.day === day) draft = { day, src: "claude", note: p.note, raw: JSON.stringify(p),
+    blocks: p.blocks.map((b, i) => b.id ? { key: `i:${b.id}`, id: b.id, t: find(data, b.id)?.title, at: toMin(b.time), d: b.minutes } : { key: `n:${i}`, t: b.title, kind: "pause", at: toMin(b.time), d: b.minutes }) };
+  if (draft) {
+    draft.blocks = draft.blocks.filter((b) => !b.id || fits(b.id));
+    if (!draft.blocks.some((b) => b.id)) draft = null;
+  }
+}
+
+/* Platz finden */
+const timed = (l) => l.filter((x) => !x.done && x.at != null).sort((a, b) => a.at - b.at);
+const hard = (l) => timed(l).filter((x) => !x.soft);
+const hit = (at, d, l) => l.find((y) => at < y.at + y.d && y.at < at + d);
+function slot(at, d, l) { let h; while ((h = hit(at, d, l))) at = h.at + h.d; return at; }
+function nearest(at, d, l, min) {
+  const c = [at, ...l.flatMap((y) => [y.at + y.d, y.at - d])].filter((a) => a >= min && a + d <= MIDNIGHT && !hit(a, d, l));
+  return c.sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a)[0] ?? null;
+}
+// Der Block key bekommt seinen Platz, Termine bleiben stehen, Überlappendes rückt auf den nächsten freien Platz.
+function settle(list, key, day) {
+  const all = hard(list), min = earliest(day), me = all.find((x) => x.key === key), put = all.filter((x) => x.fixed);
+  if (me) {
+    me.at = Math.max(min, Math.min(me.at, MIDNIGHT - me.d));
+    const h = hit(me.at, me.d, put);
+    if (h) {
+      const up = h.at - me.d;
+      me.at = me.at + me.d / 2 < h.at + h.d / 2 && up >= min && !hit(up, me.d, put) ? up : slot(h.at + h.d, me.d, put);
+      if (me.at + me.d > MIDNIGHT) me.at = null;
+    }
+    if (me.at != null) put.push(me);
+  }
+  for (const x of all) if (!put.includes(x) && x !== me) {
+    if (!(x.at < min && !hit(x.at, x.d, put))) x.at = nearest(Math.max(min, x.at), x.d, put, min);
+    if (x.at != null) put.push(x);
+  }
+  return list;
+}
+
+/* Speichern */
+const planState = () => ({ items: new Map(data.items.map((i) => [i.id, JSON.stringify([i.plan, i.minutes, i.status, i.done_at])])), breaks: JSON.stringify(data.breaks), proposal: JSON.stringify(data.proposal) });
+const setOrDel = (o, k, v) => { if (v == null) delete o[k]; else o[k] = v; };
+async function planChange(label, msg, fn) {
+  for (let i = 0; busy && i < 150; i++) await new Promise((r) => setTimeout(r, 100));
+  const before = planState();
+  const saving = mutate((d) => { fn(d); if (d.breaks) { d.breaks = d.breaks.filter((b) => b.day >= todayStr()); if (!d.breaks.length) delete d.breaks; } }, msg);
+  const after = planState(), ids = [...before.items].filter(([id, s]) => after.items.has(id) && after.items.get(id) !== s);
+  if (!(await saving)) return;
+  toast(label, () => mutate((d) => {
+    for (const [id, s] of ids) { const x = find(d, id); if (x) JSON.parse(s).forEach((v, i) => setOrDel(x, ["plan", "minutes", "status", "done_at"][i], v)); }
+    for (const k of ["breaks", "proposal"]) if (before[k] !== after[k]) setOrDel(d, k, before[k] && JSON.parse(before[k]));
+  }, "todo: Planung zurückgenommen"));
+}
+function setPlan(x, day, at, minutes) {
+  const keep = minutes ?? x.plan?.minutes;
+  x.plan = { day, ...(at != null ? { time: hm(at) } : {}), ...(keep ? { minutes: keep } : {}) };
+}
+// Verschobene Blöcke eines Tages in die Daten schreiben. Entwürfe bleiben in draft.
+function writeBlocks(d, day, list) {
+  for (const b of list) {
+    if (b.fixed || b.done || b.at === b.o) continue;
+    if (b.draft) continue;
+    if (b.id) { const x = find(d, b.id); if (x) setPlan(x, day, b.at); }
+    else { const y = d.breaks?.find((y) => `b:${y.id}` === b.key); if (y) { if (b.at == null) d.breaks.splice(d.breaks.indexOf(y), 1); else y.time = hm(b.at); } }
+  }
+}
+function keepDraft(list) {
+  if (!draft) return;
+  for (const b of list) if (b.draft) { const x = draft.blocks.find((y) => y.key === b.key); if (x && b.at != null) x.at = b.at; }
+}
+const addBreak = (d, day, at, minutes, title = "Pause") => (d.breaks ||= []).push({ id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title, day, time: hm(at), minutes });
+function moved(day, key, change) {
+  const list = dayBlocks(day), me = list.find((b) => b.key === key);
+  if (me) change(me);
+  return settle(list, key, day);
+}
+
+/* Vorschläge: gleicher Ort, freie Lücken, Fristen, Auslastung der nächsten Tage */
+function related(a, b) {
+  if (a.where && a.where === b.where) return SAME[a.where] || `beides: ${a.where}`;
+  if (!a.where && !b.where && a.project && a.project === b.project) return `beides gehört zu „${a.project}“`;
+  return "";
+}
+const dueDays = (it) => it.due && it.status === "open" ? Math.max(0, daysUntil(it.due)) : null;
+const plannable = (it, L = longNames()) => it.status === "open" && !it.plan && !inInbox(it, L) && !isLong(it, L);
+// Unterwegs und Telefon nicht an Sonntagen und festen Feiertagen vorschlagen.
+const closed = (iso, it) => /^(Unterwegs|Telefon)$/.test(it?.where || "") && (parseDate(iso).getDay() === 0 || ["01-01", "05-01", "10-03", "12-25", "12-26"].includes(iso.slice(5)));
+function spot(iso, at, d) { const a = slot(Math.max(at, pickFrom(iso)), d, hard(dayBlocks(iso))); return a + d > DAY_TO ? null : a; }
+const load4 = (iso) => hard(dayBlocks(iso)).reduce((a, b) => a + b.d, 0);
+function planTips(it, d) {
+  const out = [], today = todayStr(), last = dueDays(it) ?? 3;
+  near: for (let n = 0; n <= Math.min(last, 3); n++) {
+    const iso = addDays(today, n);
+    if (closed(iso, it)) continue;
+    for (const b of hard(dayBlocks(iso))) {
+      const y = b.id && b.id !== it.id && find(data, b.id), why = y && related(it, y);
+      if (!why) continue;
+      const at = spot(iso, b.at + b.d, d);
+      if (at != null && at - b.at - b.d <= 15) { out.push({ iso, at, why: `Direkt nach „${y.title}“, ${why}.` }); break near; }
+    }
+  }
+  if (!out.length && !closed(today, it)) {
+    const at = spot(today, 0, d);
+    if (at != null) {
+      const next = hard(dayBlocks(today)).find((b) => b.at >= at + d), rest = next ? next.at - at - d : 0;
+      out.push({ iso: today, at, why: next ? `Passt noch vor „${next.t}“, ${rest ? `danach bleiben ${dur(rest)} Luft` : "schließt direkt an"}.` : `Ab ${hm(at)} ist heute frei.` });
+    }
+  }
+  const mate = sorted(data.items.filter((y) => y !== it && plannable(y) && related(it, y) && !(isVorhaben(y) && !y.minutes)))[0];
+  const lim = Math.min(last, mate ? dueDays(mate) ?? 3 : 3, 3);
+  for (const m of lim >= 1 ? [mate] : last >= 1 ? [null] : []) {
+    const total = d + (m ? minutesOf(m) : 0), max = m ? lim : Math.min(last, 3);
+    const days = Array.from({ length: max }, (_, i) => addDays(today, i + 1)).filter((iso) => !closed(iso, it)).map((iso) => ({ iso, load: load4(iso), at: spot(iso, DAY_START, total) })).filter((x) => x.at != null).sort((a, b) => a.load - b.load || a.iso.localeCompare(b.iso));
+    if (!days[0]) continue;
+    const { iso, load, at } = days[0], due = [it, m].map((y) => y && dueDays(y)).filter((n) => n != null).sort((a, b) => a - b)[0];
+    out.push({ iso, at, also: m?.id, why: (m ? `Zusammen mit „${m.title}“: ${related(it, m)}, ${dur(total)} am Stück. ` : "") + (load ? `An dem Tag sind erst ${dur(load)} verplant.` : "Der Tag ist noch frei.") + (due != null && due <= 14 ? ` Liegt vor der Frist am ${dayLabel(addDays(today, due))}.` : "") });
+  }
+  return out;
+}
+// Ganzer Tag nach festen Regeln: höchstens drei Aufgaben, Fristen zuerst, gleicher Ort am Stück, eine Pause.
+function ruleDraft(iso) {
+  const c = sorted(data.items.filter((it) => plannable(it) && !closed(iso, it) && !(isVorhaben(it) && !it.minutes))).slice(0, 3), blocks = [], base = dayBlocks(iso);
+  const group = (it) => c.findIndex((y) => y === it || related(y, it));
+  const list = [...c].sort((a, b) => group(a) - group(b));
+  let at = iso === todayStr() ? nowSnap() + 10 : DAY_START;
+  const add = (b) => { const a = slot(Math.ceil(at / SNAP) * SNAP, b.d, hard([...base, ...blocks])); if (a + b.d > DAY_TO) return false; blocks.push({ ...b, at: a }); at = a + b.d; return true; };
+  list.forEach((it, i) => { if (i === 2) add({ key: "n:0", t: "Pause", kind: "pause", d: 20 }); add({ key: `i:${it.id}`, id: it.id, t: it.title, d: minutesOf(it) }); });
+  while (blocks.length && blocks[blocks.length - 1].kind) blocks.pop();
+  return blocks.length ? { day: iso, src: "rules", note: "Wichtiges und Fristen zuerst, Ähnliches am Stück.", blocks } : null;
+}
+
+/* Darstellung */
+const ARROW = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const CAL_ICON = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h6M4 10h16M8 3v4M16 3v4M18 15v6M15 18h6"/></svg>`;
+const planBtn = (it) => readOnly ? "" : `<button class="planbtn" data-day="plan" data-id="${esc(it.id)}" aria-label="Einplanen: ${esc(it.title)}">${CAL_ICON}</button>`;
+function dayHtml() {
+  const iso = shownDay();
+  dayList = dayBlocks(iso);
+  const loose = dayList.filter((b) => b.at == null), open = draft?.day === iso;
+  const note = open ? draft.note : calEvents ? "" : "Kalender noch nicht verbunden.";
+  return `<div class="card dayview"><div class="dhead"><h2>${dayLabel(iso)}</h2><div style="display:flex">
+      <button class="iconbtn" data-day="prev" aria-label="Vorheriger Tag" ${iso === todayStr() ? "disabled" : ""}>${ARROW("M15 5l-7 7 7 7")}</button><button class="iconbtn" data-day="next" aria-label="Nächster Tag">${ARROW("M9 5l7 7-7 7")}</button></div></div>
+    ${note ? `<div class="dnote">${esc(note)}</div>` : ""}
+    ${loose.length ? `<div class="dall" aria-label="Ohne Uhrzeit">${loose.map((b) => b.kind ? `<span class="termin">${esc(b.t)}</span>` : `<button data-day="item" data-id="${esc(b.id)}">${esc(b.t)}</button>`).join("")}</div>` : ""}
+    <div id="dcal" tabindex="0" aria-label="Tageskalender"><div id="dgrid"></div></div>
+    <div class="dnow">${dayBar(iso, open)}</div></div>`;
+}
+function dayBar(iso, open) {
+  const b = (a, l, cls = "", id = "") => `<button class="btn ${cls}" data-day="${a}" data-id="${esc(id)}">${l}</button>`;
+  const row = (t, s, btns, first) => `<div>${first ? `<span>${esc(s)}</span><b>${esc(t)}</b>` : `<b>${esc(t)}</b><span>${esc(s)}</span>`}</div>${readOnly ? "" : btns}`;
+  if (open) return row("Vorschlag", `${draft.blocks.filter((x) => x.id).length} Aufgaben`, b("reject", "Verwerfen") + b("accept", "Übernehmen", "primary"));
+  const l = hard(dayList), isT = iso === todayStr(), n = l.length + dayList.filter((x) => x.at == null).length;
+  if (!isT) return row(daysUntil(iso) === 1 ? "Morgen" : dayLabel(iso), n ? `${n} eingeplant` : "Noch frei", b("today", "Heute") + b("propose", "Tag vorschlagen", "primary"));
+  const now = clock(), cur = l.find((x) => x.at <= now && now < x.at + x.d), next = l.find((x) => x.at > now);
+  if (cur) return row(cur.t, `Jetzt, bis ${hm(cur.at + cur.d)}`, cur.kind === "termin" ? "" : cur.kind ? b("endbreak", "Beenden", "", cur.key) : b("nah", "Keine Lust", "", cur.id) + b("done", "Erledigt", "primary", cur.id), true);
+  return row(next ? `Frei bis ${hm(next.at)}` : "Heute ist frei", next ? `Danach: ${next.t}` : "Nichts weiter eingeplant", b("propose", "Tag vorschlagen", "primary"));
+}
+function mountDay() {
+  const cal = $("#dcal"); if (!cal) return;
+  const iso = shownDay(), wide = wideMQ.matches, bar = document.querySelector(".dnow").offsetHeight;
+  const top = cal.getBoundingClientRect().top + scrollY, foot = wide ? 32 : $("#tabs").offsetHeight + 12;
+  const h = Math.max(260, innerHeight - top - bar - foot);
+  cal.style.height = `${h}px`; PX = Math.max(84, Math.min(130, h / 5)) / 60;
+  const isT = iso === todayStr(), now = clock();
+  let g = "";
+  for (let m = 30; m < MIDNIGHT; m += 30) g += `<div class="dhour ${m % 60 ? "half" : ""}" style="top:${m * PX}px">${m % 60 || (isT && Math.abs(m - now) < 13) ? "" : `<span>${hm(m)}</span>`}</div>`;
+  if (isT) g += `<div class="dpast" style="height:${now * PX}px"></div><div class="dnowline" style="top:${now * PX}px"><span>${hm(now)}</span></div>`;
+  g += `<div class="dlane"><div id="dgaps"></div>${dayList.filter((b) => b.at != null).map((b) => `<div class="ev" data-key="${esc(b.key)}" ${b.done ? "" : `role="button" tabindex="0"`}><b>${esc(b.t)}</b><span></span></div>`).join("")}</div>`;
+  $("#dgrid").style.height = `${MIDNIGHT * PX}px`; $("#dgrid").innerHTML = g;
+  placeBlocks(dayList, iso);
+  if (dayView.iso !== iso) dayView = { iso, top: isT ? now - 10 : (Math.min(DAY_FROM, ...hard(dayList).map((b) => b.at)) - 10) };
+  cal.scrollTop = dayView.top * PX;
+  cal.onscroll = () => { dayView.top = cal.scrollTop / PX; };
+}
+function placeBlocks(list, iso, up) {
+  // Überschneidungen (z. B. zwei Termine gleichzeitig) stehen nebeneinander.
+  const l = list.filter((b) => b.at != null).sort((a, b) => a.at - b.at || b.d - a.d);
+  let group = [], end = -1;
+  const close = () => { const n = Math.max(0, ...group.map((b) => b.lane + 1)); for (const b of group) b.lanes = n; group = []; };
+  for (const b of l) {
+    if (b.at >= end) { close(); end = -1; }
+    let k = 0; while (group.some((x) => x.lane === k && x.at + x.d > b.at)) k++;
+    b.lane = k; group.push(b); end = Math.max(end, b.at + b.d);
+  }
+  close();
+  for (const el of document.querySelectorAll("#dgrid .ev")) {
+    const b = l.find((x) => x.key === el.dataset.key);
+    if (!b) { el.style.display = "none"; continue; }
+    const h = Math.max(b.d, 10) * PX - 2, small = h < 40;
+    el.className = `ev ${b.done ? "done" : b.kind || ""} ${small ? "s" : h > 76 ? "l" : ""} ${b.draft ? "draft" : ""} ${up === b.key ? "up" : ""}`;
+    el.style.cssText = `top:${b.at * PX + 1}px;height:${h}px;left:${b.lane / b.lanes * 100}%;width:${100 / b.lanes}%`;
+    el.lastChild.textContent = small && up !== b.key ? hm(b.at) : `${hm(b.at)} bis ${hm(b.at + b.d)}`;
+  }
+  const gaps = []; let t = pickFrom(iso);
+  for (const b of hard(list)) { if (b.at - t >= 15) gaps.push([t, b.at - t, `${dur(b.at - t)} frei`]); t = Math.max(t, b.at + b.d); }
+  if (t < MIDNIGHT - 30) gaps.push([t, 30, "Ab hier frei"]);
+  $("#dgaps").innerHTML = gaps.map(([a, d, s]) => `<div class="dgap" style="top:${a * PX}px;height:${d * PX}px">${s}</div>`).join("");
+}
+
+/* Auswahl unten */
+const daySheet = $("#daySheet");
+const closeSheet = () => { if (daySheet.open) daySheet.close(); };
+const openSheet = (html) => { daySheet.innerHTML = html; if (!daySheet.open) daySheet.showModal(); daySheet.scrollTop = 0; };
+function sheet(title, text, opts, keep = "Schließen") {
+  sheetOpts = opts;
+  openSheet(`<h3>${esc(title)}</h3><p>${esc(text)}</p>${opts.map((o, i) => `<button class="opt" data-day="opt" data-id="${i}"><b>${esc(o[0])}</b>${o[1] ? `<span>${esc(o[1])}</span>` : ""}</button>`).join("")}<button class="plain" data-day="close">${keep}</button>`);
+}
+const nextStep = (it) => (it.steps || []).find((s) => !s.done)?.title;
+
+function planner() {
+  const it = find(data, P.id); if (!it) { closeSheet(); return; }
+  const today = todayStr(), B = (a, id, t, on) => `<button data-day="${a}" data-id="${id}" aria-pressed="${!!on}">${t}</button>`;
+  const lens = [...new Set([15, 30, 60, 120, P.d])].sort((a, b) => a - b);
+  const length = `<h4>Dauer</h4><div class="pick">${lens.map((d) => B("pdur", d, d < 60 ? `${d} Min.` : d % 60 ? `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")} Std.` : `${d / 60} Std.`, P.d === d)).join("")}</div>`;
+  if (!P.self) {
+    P.tips = planTips(it, P.d);
+    if (P.tips.length) {
+      const top = daySheet.open ? daySheet.scrollTop : 0;
+      openSheet(`<h3>${esc(it.title)}</h3><p>Das würde passen:</p>${P.tips.map((t, i) => `<button class="opt tip" data-day="tip" data-id="${i}"><b>${esc(capital(dayWhen(t.iso)))}, ${hm(t.at)}</b><span>${esc(t.why)}</span></button>`).join("")}
+        <button class="opt" data-day="self"><b>Selbst wählen</b><span>Tag und Uhrzeit</span></button>${length}<button class="plain" data-day="close">Abbrechen</button>`);
+      daySheet.scrollTop = top; return;
+    }
+  }
+  let month = "";
+  if (P.cal) {
+    const [y, m] = P.month.split("-").map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const busyDay = (iso) => data.items.some((x) => isActive(x) && x.plan?.day === iso) || (calEvents || []).some((e) => e.start.slice(0, 10) === iso);
+    month = `<div class="month"><div><button data-day="month" data-id="-1" aria-label="Vorheriger Monat" ${P.month <= today.slice(0, 7) ? "disabled" : ""}>${ARROW("M15 5l-7 7 7 7")}</button><span>${MONTHS[m - 1]} ${y}</span><button data-day="month" data-id="1" aria-label="Nächster Monat">${ARROW("M9 5l7 7-7 7")}</button></div>
+      <section>${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => `<span>${d}</span>`).join("")}${"<i></i>".repeat(lead)}${Array.from({ length: len }, (_, i) => { const iso = `${P.month}-${String(i + 1).padStart(2, "0")}`; return `<button data-day="pday" data-id="${iso}" aria-label="${dayLabel(iso)}" aria-pressed="${iso === P.iso}" class="${busyDay(iso) ? "has" : ""}" ${iso < today ? "disabled" : ""}>${i + 1}</button>`; }).join("")}</section></div>`;
+  }
+  const tomorrow = addDays(today, 1), far = P.iso > tomorrow, d = parseDate(P.iso);
+  openSheet(`<h3>${esc(it.title)}</h3><p>${it.plan && it.plan.day >= today ? `Eingeplant: ${dayWhen(it.plan.day)}${it.plan.time ? `, ${it.plan.time}` : ""}` : "Wann passt es?"}</p>
+    <div class="pick">${B("pday", today, "Heute", !P.cal && P.iso === today)}${B("pday", tomorrow, "Morgen", !P.cal && P.iso === tomorrow)}${B("pcal", "", far ? `${d.getDate()}. ${MONTHS[d.getMonth()].slice(0, 3)}` : "Kalender", P.cal || far)}</div>${month}
+    <h4>Uhrzeit</h4><div class="pick">${B("ptime", 0, "Ohne", P.at == null)}${B("ptime", 1, "Mit Uhrzeit", P.at != null)}</div>
+    ${P.at == null ? "" : `<input type="time" id="ptimein" step="300" value="${hm(P.at)}" aria-label="Uhrzeit">`}${length}
+    <p id="phint" aria-live="polite"></p><button class="go" data-day="psave">Einplanen</button>${it.plan ? `<button class="plain" data-day="unplan" data-id="${esc(it.id)}">Aus dem Plan nehmen</button>` : ""}<button class="plain" data-day="close">Abbrechen</button>`);
+  planHint();
+}
+function planResult() {
+  const key = `i:${P.id}`, it = find(data, P.id), list = dayBlocks(P.iso).filter((b) => b.key !== key);
+  const me = { key, id: P.id, t: it.title, at: P.at, d: P.d, o: -1 };
+  return { list: settle([...list, me], key, P.iso), me };
+}
+function planHint() {
+  const el = $("#phint"); if (!el) return;
+  if (P.at == null) { el.textContent = "Steht am gewählten Tag oben, ohne feste Zeit."; return; }
+  const { list, me } = planResult(), n = list.filter((b) => b !== me && !b.fixed && !b.done && b.at !== b.o);
+  el.textContent = me.at == null ? "An dem Tag ist kein Platz mehr, bleibt ohne Uhrzeit."
+    : me.at !== P.at ? (P.iso === todayStr() && P.at < nowSnap() ? `Die Zeit ist schon vorbei. Nächster freier Platz: ${hm(me.at)}.` : `Dort liegt ein Termin. Nächster freier Platz: ${hm(me.at)}.`)
+    : n.length > 1 ? `${n.length} andere Blöcke machen Platz.` : n.length ? `„${n[0].t}“ macht Platz.` : "Der Platz ist frei.";
+}
+function savePlan(id, iso, at, d, also) {
+  P = { id, iso, at, d };
+  const { list, me } = planResult();
+  closeSheet(); keepDraft(list);
+  planChange(`${also ? "Beides eingeplant" : "Eingeplant"}: ${dayWhen(iso)}${me.at != null ? `, ${hm(me.at)}` : ""}`, `todo: eingeplant ${id}`, (x) => {
+    writeBlocks(x, iso, list);
+    const it = find(x, id); if (it) { delete it.plan; setPlan(it, iso, me.at); if (d !== DEFAULT_MINUTES || it.minutes) it.minutes = d; }
+    const y = also && find(x, also); if (y) setPlan(y, iso, me.at + d);
+  });
+}
+const suggestAt = () => spot(P.iso, P.iso === todayStr() ? 0 : DAY_START, P.d) ?? nearest(Math.max(DAY_START, earliest(P.iso)), P.d, hard(dayBlocks(P.iso)), earliest(P.iso)) ?? DAY_START;
+
+function changeBlock(day, key, label, change) {
+  const list = moved(day, key, change), me = list.find((b) => b.key === key);
+  closeSheet(); keepDraft(list);
+  if (me?.draft && !list.some((b) => !b.draft && !b.fixed && !b.done && b.at !== b.o)) { render(); return; }
+  planChange(label(me), `todo: verschoben ${me?.id || "Pause"}`, (d) => writeBlocks(d, day, list));
+}
+function resize(day, key, minutes) {
+  const list = moved(day, key, (b) => { b.d = minutes; }), b = list.find((x) => x.key === key);
+  closeSheet(); keepDraft(list);
+  if (b.draft) { draft.blocks.find((x) => x.key === key).d = minutes; render(); return; }
+  planChange(dur(minutes), `todo: Dauer ${b.id || "Pause"}`, (d) => {
+    writeBlocks(d, day, list);
+    if (b.id) { const x = find(d, b.id); if (x) { x.minutes = minutes; delete x.plan?.minutes; } }
+    else { const y = d.breaks?.find((y) => `b:${y.id}` === key); if (y) y.minutes = minutes; }
+  });
+}
+function blockSheet(key) {
+  const day = shownDay(), b = dayBlocks(day).find((x) => x.key === key); if (!b || b.done) return;
+  const time = b.at == null ? "Ohne Uhrzeit" : `${hm(b.at)} bis ${hm(b.at + b.d)}`, o = [];
+  if (b.kind === "termin") return sheet(b.t, `${time}${b.where ? `, ${b.where}` : ""} · aus dem Kalender`, []);
+  if (readOnly) return sheet(b.t, time, []);
+  if (b.draft) return sheet(b.t, `${time} · Vorschlag`, [["15 Min. länger", "", () => resize(day, key, b.d + 15)], ...(b.d > 15 ? [["15 Min. kürzer", "", () => resize(day, key, Math.max(10, b.d - 15))]] : []),
+    ["Aus dem Vorschlag nehmen", "", () => { draft.blocks = draft.blocks.filter((x) => x.key !== key); closeSheet(); if (!draft.blocks.some((x) => x.id)) return rejectDraft(); render(); }]]);
+  const it = b.id && find(data, b.id), now = nowSnap(), run = day === todayStr() && b.at != null && b.at <= clock();
+  if (it) o.push(["Erledigt", "", () => finish(b.id)]);
+  if (day === todayStr() && !run) o.push(["Jetzt machen", "Anderes macht Platz", () => it && b.at == null ? savePlan(b.id, day, now, b.d) : changeBlock(day, key, () => "Vorgezogen.", (x) => { x.at = now; })]);
+  if (b.at != null) {
+    o.push(["15 Min. länger", "", () => resize(day, key, b.d + 15)]);
+    if (b.d > 15) o.push(["15 Min. kürzer", "", () => resize(day, key, Math.max(10, b.d - 15))]);
+  }
+  if (it) o.push(["Umplanen", "Anderer Tag oder andere Uhrzeit", () => openPlanner(b.id)]);
+  else o.push(["Pause weglassen", "Die Zeit bleibt frei", () => { closeSheet(); planChange("Pause entfernt.", "todo: Pause entfernt", (d) => { d.breaks = (d.breaks || []).filter((y) => `b:${y.id}` !== key); }); }]);
+  const step = it && nextStep(it);
+  sheet(b.t, time + (step ? `. Nächster Schritt: ${step}` : ""), o, "Alles so lassen");
+}
+function finish(id) {
+  closeSheet();
+  planChange("Erledigt.", `todo: erledigt ${id}`, (d) => { const x = find(d, id); if (x) complete(x); });
+}
+function noMood(id) {
+  const day = todayStr(), list = dayBlocks(day), b = list.find((x) => x.id === id), now = nowSnap(); if (!b) return;
+  const alt = hard(list).find((x) => x !== b && x.id && !x.draft && x.at > b.at), o = [];
+  o.push(["Erst 20 Min. Pause", `„${b.t}“ kommt danach`, () => {
+    const l = settle([...dayBlocks(day), { key: "new", kind: "pause", t: "Pause", at: now, d: 20, o: -1 }], "new", day), p = l.find((x) => x.key === "new");
+    closeSheet(); keepDraft(l);
+    planChange("Pause eingeplant.", "todo: Pause eingeplant", (d) => { writeBlocks(d, day, l); if (p.at != null) addBreak(d, day, p.at, 20); });
+  }]);
+  if (b.d > 10) o.push(["Nur 10 Minuten anfangen", "Der Rest darf liegen bleiben", () => {
+    closeSheet(); planChange("Nur kurz anfangen.", `todo: kürzer ${id}`, (d) => { const x = find(d, id); if (x) setPlan(x, day, now, 10); });
+  }]);
+  if (alt) o.push(["Lieber etwas anderes", `${alt.t}, ${dur(alt.d)}`, () => {
+    const l = dayBlocks(day), x = l.find((y) => y.id === id), y = l.find((z) => z.id === alt.id);
+    x.at = y.at; y.at = now; settle(l, y.key, day); closeSheet(); keepDraft(l);
+    planChange("Getauscht.", `todo: getauscht ${id}`, (d) => writeBlocks(d, day, l));
+  }]);
+  o.push(["Heute nicht", "Kommt morgen wieder", () => { closeSheet(); planChange("Auf morgen gelegt.", `todo: auf morgen ${id}`, (d) => { const x = find(d, id); if (x) { delete x.plan; setPlan(x, addDays(day, 1), null); } }); }]);
+  sheet("Keine Lust? Ist in Ordnung.", "Was passt gerade besser?", o, "Alles so lassen");
+}
+function openPlanner(id) {
+  const it = find(data, id); if (!it) return;
+  const p = it.plan?.day >= todayStr() ? it.plan : null, iso = p?.day || todayStr();
+  P = { id, iso, at: p?.time ? toMin(p.time) : null, d: minutesOf(it), cal: false, month: iso.slice(0, 7), self: !!p, own: !!p?.time };
+  planner();
+}
+function rejectDraft() {
+  const claude = draft?.src === "claude"; draft = null;
+  if (claude) planChange("Vorschlag verworfen.", "todo: Vorschlag verworfen", (d) => { delete d.proposal; }); else render();
+}
+function acceptDraft() {
+  const day = draft.day, blocks = dayBlocks(day).filter((b) => b.draft), claude = draft.src === "claude"; draft = null;
+  planChange("Vorschlag übernommen.", `todo: Tag geplant ${day}`, (d) => {
+    for (const b of blocks) {
+      if (!b.id) { addBreak(d, day, b.at, b.d, b.t); continue; }
+      const x = find(d, b.id); if (x && isActive(x)) { delete x.plan; setPlan(x, day, b.at); if (b.d !== minutesOf(x)) x.minutes = b.d; }
+    }
+    if (claude) delete d.proposal;
+  });
+}
+const goDay = (iso) => { if (draft?.src === "rules") draft = null; dayISO = iso; render(); };
+
+const dayActions = {
+  prev: () => goDay(addDays(shownDay(), -1)), next: () => goDay(addDays(shownDay(), 1)), today: () => goDay(null),
+  propose() {
+    const d = ruleDraft(shownDay()); if (!d) { toast("Dafür passt gerade nichts mehr in den Tag."); return; }
+    draft = d; dayView = { iso: d.day, top: Math.max(0, Math.min(...d.blocks.map((b) => b.at)) - 30) }; render();
+  },
+  accept: acceptDraft, reject: rejectDraft, close: closeSheet, plan: openPlanner, done: finish, nah: noMood,
+  item: (id) => blockSheet(`i:${id}`), opt: (i) => sheetOpts[i][2](),
+  endbreak(key) { const day = todayStr(); closeSheet(); planChange("Pause beendet.", "todo: Pause beendet", (d) => { const y = d.breaks?.find((y) => `b:${y.id}` === key); if (!y) return; const m = nowSnap() - toMin(y.time); if (m >= 5) y.minutes = m; else d.breaks.splice(d.breaks.indexOf(y), 1); }); },
+  self() { P.self = true; planner(); },
+  tip(i) { const t = P.tips[i]; savePlan(P.id, t.iso, t.at, P.d, t.also); },
+  pday(iso) { P.iso = iso; if (iso <= addDays(todayStr(), 1)) P.cal = false; if (P.at != null && !P.own) P.at = suggestAt(); planner(); },
+  pcal() { P.cal = !P.cal; P.month = P.iso.slice(0, 7); planner(); },
+  month(n) { const [y, m] = P.month.split("-").map(Number); P.month = isoDate(new Date(y, m - 1 + Number(n), 1)).slice(0, 7); planner(); },
+  ptime(on) { P.at = Number(on) ? P.at ?? suggestAt() : null; P.own = false; planner(); },
+  pdur(d) { P.d = Number(d); planner(); },
+  psave() { savePlan(P.id, P.iso, P.at, P.d); },
+  unplan(id) { closeSheet(); planChange("Nicht mehr eingeplant.", `todo: ausgeplant ${id}`, (d) => { const x = find(d, id); if (x) delete x.plan; }); },
+};
+document.addEventListener("click", (e) => {
+  if (suppressClick) return;
+  const el = e.target.closest("[data-day]"), ev = e.target.closest("#dgrid .ev:not(.done)");
+  if (el) dayActions[el.dataset.day](el.dataset.id); else if (ev) blockSheet(ev.dataset.key); else if (e.target === daySheet) closeSheet();
+});
+daySheet.addEventListener("input", (e) => { if (e.target.id === "ptimein" && e.target.value) { P.at = toMin(e.target.value); P.own = true; planHint(); } });
+document.addEventListener("keydown", (e) => {
+  const el = e.target.closest?.("#dgrid .ev:not(.done)"); if (!el) return;
+  const key = el.dataset.key;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); blockSheet(key); }
+  else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !readOnly && !key.startsWith("e:")) { e.preventDefault(); changeBlock(shownDay(), key, (b) => b.at == null ? "Ohne Uhrzeit." : `Um ${hm(b.at)}.`, (b) => { b.at += e.key === "ArrowUp" ? -15 : 15; }); }
+});
+
+/* Blöcke verschieben: Maus sofort, Touch nach kurzem Halten, damit Scrollen frei bleibt. */
+function dragLift() {
+  if (!D) return;
+  clearTimeout(D.t); const cal = $("#dcal"), b = dayBlocks(D.day).find((x) => x.key === D.key);
+  if (!b || b.at == null || busy) { D = null; return; }
+  D.up = true; D.cal = cal; D.top = cal.scrollTop; D.at = b.at;
+  try { D.el.setPointerCapture(D.pid); } catch { /* Zeiger schon weg */ }
+  dragMove(); D.raf = requestAnimationFrame(dragEdge);
+}
+function dragMove() {
+  const to = Math.round((D.at + (D.y - D.y0 + D.cal.scrollTop - D.top) / PX) / SNAP) * SNAP;
+  D.list = moved(D.day, D.key, (b) => { b.at = to; }); placeBlocks(D.list, D.day, D.key);
+}
+function dragEdge() {
+  if (!D?.up) return;
+  const r = D.cal.getBoundingClientRect(), v = D.y < r.top + 40 ? -5 : D.y > r.bottom - 40 ? 5 : 0;
+  if (v) { D.cal.scrollTop += v; dragMove(); }
+  D.raf = requestAnimationFrame(dragEdge);
+}
+function dragEnd(ok) {
+  if (!D) return;
+  const d = D; D = null; clearTimeout(d.t); cancelAnimationFrame(d.raf);
+  if (!d.up) return;
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+  const b = d.list.find((x) => x.key === d.key);
+  if (!ok || !b || b.at === d.at) { render(); return; }
+  changeBlock(d.day, d.key, (x) => x.at == null ? "Ohne Uhrzeit." : `Um ${hm(x.at)}.`, (x) => { x.at = b.at; });
+}
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest("#dgrid .ev:not(.done):not(.termin)"); if (!el || readOnly || e.button || D) return;
+  D = { key: el.dataset.key, day: shownDay(), el, pid: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY, mouse: e.pointerType === "mouse" };
+  if (!D.mouse) D.t = setTimeout(dragLift, 280);
+});
+document.addEventListener("pointermove", (e) => {
+  if (!D || e.pointerId !== D.pid) return;
+  D.y = e.clientY;
+  if (D.up) dragMove();
+  else if (Math.hypot(e.clientX - D.x0, D.y - D.y0) > (D.mouse ? 4 : 9)) { if (D.mouse) dragLift(); else { clearTimeout(D.t); D = null; } }
+});
+document.addEventListener("pointerup", (e) => { if (D?.pid === e.pointerId) dragEnd(true); });
+document.addEventListener("pointercancel", (e) => { if (D?.pid === e.pointerId) dragEnd(false); });
+document.addEventListener("touchmove", (e) => { if (D?.up) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", (e) => { if (e.target.closest("#dgrid .ev")) e.preventDefault(); });
+const dayVisible = () => mode === "day" && tab === "tasks" && data && !D;
+setInterval(() => { if (dayVisible() && document.visibilityState === "visible" && !daySheet.open) render(); }, 60000);
+addEventListener("resize", () => { if (dayVisible()) mountDay(); });
+
 /* Quadranten: Aufgabe in ein anderes Feld ziehen (Maus, am Touchscreen nach langem Drücken) */
 function setQuad(x, key) {
   const wantU = key === "q1" || key === "q3", wantW = key === "q1" || key === "q2";
-  if (wantW) x.necessity = "must"; else if (x.necessity === "must") x.necessity = "should";
-  if (wantU) x.urgency = "high"; else if (x.urgency === "high") x.urgency = "medium";
+  if (wantW) x.necessity = "must"; else if (x.necessity === "must" || !x.necessity) x.necessity = "should";
+  if (wantU) x.urgency = "high"; else if (x.urgency === "high" || !x.urgency) x.urgency = key === "q4" ? "low" : "medium";
 }
 async function moveToQuad(id, key) {
-  const it = find(data, id); if (!it || quadOf(it) === key) return;
+  const it = find(data, id); if (!it || (quadOf(it) === key && !inInbox(it, longNames()))) return;
   const prev = { urgency: it.urgency, necessity: it.necessity };
   const Q = QUADS.find((q) => q.key === key);
   const ok = await mutate((d) => { const x = find(d, id); if (x) setQuad(x, key); }, `todo: verschoben ${id}`);
