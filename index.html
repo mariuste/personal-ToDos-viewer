@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ToDos">
 <meta name="theme-color" id="tcLight" content="#f5f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" id="tcDark" content="#161616" media="(prefers-color-scheme: dark)">
-<meta name="build" content="2026-12-24.1">
+<meta name="build" content="2026-12-24.2">
 <script>
   (function () {
     var t = localStorage.getItem("todo-theme");
@@ -124,6 +124,11 @@
   .pane .detail { padding: 0; background: none; border: 0; }
   .detail .steps { padding: 0; }
   .dtitle { font-size: 20px; font-weight: 650; margin: 6px 0 8px; overflow-wrap: anywhere; }
+  .qpick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 12px; }
+  .qpick button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 14px; text-align: left; cursor: pointer; }
+  .qpick button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .qpick small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  body.quadmode .sw { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .facts { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; margin-bottom: 10px; }
   .facts dt { color: var(--muted); } .facts dd { margin: 0; overflow-wrap: anywhere; }
   .dsec { font-weight: 600; margin: 12px 0 4px; display: flex; justify-content: space-between; }
@@ -498,6 +503,7 @@ function detailHtml(it, pane) {
   const active = isActive(it), id = esc(it.id);
   return `${pane ? `<div class="dtitle">${esc(it.title)}</div>` : ""}
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    ${!readOnly && active && it.status === "open" && !isLong(it) ? quadPick(it) : ""}
     ${it.needs_clarification && active ? `<div class="question"><strong>Rückfrage von Claude</strong>${esc(it.needs_clarification)}${answerForm(it)}</div>` : ""}
     ${st.length ? `<div class="dsec"><span>Schritte</span><span class="hint">${st.filter((s) => s.done).length} von ${st.length}</span></div>${stepsHtml(it, false)}` : ""}
     ${it.notes ? `<div class="dsec">Notizen</div><p class="notes">${esc(it.notes)}</p>` : ""}
@@ -511,6 +517,10 @@ function detailHtml(it, pane) {
     <div class="meta">${it.created ? `angelegt ${fmtDate(it.created, true)}` : ""}${it.done_at ? ` · ${it.status === "dropped" ? "verworfen" : "erledigt"} ${fmtDate(it.done_at, true)}` : ""}</div>`;
 }
 
+function quadPick(it) {
+  const cur = inInbox(it, longNames()) ? "" : quadOf(it);
+  return `<div class="dsec">Quadrant</div><div class="qpick">${QUADS.map((Q) => `<button data-act="quad" data-id="${esc(it.id)}" data-q="${Q.key}" aria-pressed="${cur === Q.key}">${Q.name}<small>${Q.sub}</small></button>`).join("")}</div>`;
+}
 function answerForm(it) {
   return readOnly ? "" : `<form class="answer" data-id="${esc(it.id)}" style="display:flex;gap:6px;margin-top:8px"><input type="text" name="answer" aria-label="Antwort" placeholder="Antwort …" enterkeyhint="send"><button class="btn small primary">Senden</button></form>`;
 }
@@ -594,7 +604,7 @@ function quadHtml() {
   return `<div class="quad"><div></div><h2>Dringend</h2><h2>Nicht dringend</h2>${vl("Wichtig")}${card(QUADS[0])}${card(QUADS[1])}${vl("Weniger wichtig")}${card(QUADS[2])}${card(QUADS[3])}</div>
     <div class="tiles"><div></div><h2 style="text-align:center">Dringend</h2><h2 style="text-align:center">Nicht dringend</h2>${vl("Wichtig")}${tile(QUADS[0])}${tile(QUADS[1])}${vl("Weniger")}${tile(QUADS[2])}${tile(QUADS[3])}</div>
     <div class="narrowonly"><div class="chead" style="padding-left:4px"><h2>${sel.name} · ${sel.sub}</h2></div><div class="card">${q[sel.key].length ? rows(q[sel.key], {}) : `<div class="empty">Leer.</div>`}</div></div>
-    <p class="hint">Aufgaben lassen sich in ein anderes Feld ziehen (am iPhone lange drücken). Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
+    <p class="hint">Aufgaben lassen sich in ein anderes Feld ziehen (am iPhone lange drücken und auf eine Kachel ziehen) oder in den Details unter „Quadrant“ umsetzen. Dringend: Dringlichkeit „dringend“ oder in ${URGENT_DAYS} Tagen fällig. Wichtig: „wichtig“. Inbox und langfristige Projekte stehen nicht in den Quadranten.</p>`;
 }
 
 function questionsHtml() {
@@ -640,6 +650,7 @@ function paneHtml() {
 }
 
 function renderChrome() {
+  document.body.classList.toggle("quadmode", mode === "quad" && tab === "tasks");
   document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(mode === b.dataset.mode && tab === "tasks")));
   $("#doneBtn").setAttribute("aria-pressed", String(tab === "done"));
   const L = longNames();
@@ -749,6 +760,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "drop": dropItem(id); break;
+    case "quad": moveToQuad(id, el.dataset.q); break;
     case "edit": editId = id; if (inlineMode()) openIds.add(id); else selectedId = id; render(); break;
     case "canceledit": editId = null; render(); break;
     case "donesteps": openDoneSteps.has(id) ? openDoneSteps.delete(id) : openDoneSteps.add(id); render(); break;
@@ -821,11 +833,11 @@ document.addEventListener("submit", (e) => {
 /* Quadranten: Aufgabe in ein anderes Feld ziehen (Maus, am Touchscreen nach langem Drücken) */
 function setQuad(x, key) {
   const wantU = key === "q1" || key === "q3", wantW = key === "q1" || key === "q2";
-  if (wantW) x.necessity = "must"; else if (x.necessity === "must") x.necessity = "should";
-  if (wantU) x.urgency = "high"; else if (x.urgency === "high") x.urgency = "medium";
+  if (wantW) x.necessity = "must"; else if (x.necessity === "must" || !x.necessity) x.necessity = "should";
+  if (wantU) x.urgency = "high"; else if (x.urgency === "high" || !x.urgency) x.urgency = key === "q4" ? "low" : "medium";
 }
 async function moveToQuad(id, key) {
-  const it = find(data, id); if (!it || quadOf(it) === key) return;
+  const it = find(data, id); if (!it || (quadOf(it) === key && !inInbox(it, longNames()))) return;
   const prev = { urgency: it.urgency, necessity: it.necessity };
   const Q = QUADS.find((q) => q.key === key);
   const ok = await mutate((d) => { const x = find(d, id); if (x) setQuad(x, key); }, `todo: verschoben ${id}`);
